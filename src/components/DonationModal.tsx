@@ -11,7 +11,6 @@ interface DonationModalProps {
 export default function DonationModal({ isOpen, onClose, initialAmount }: DonationModalProps) {
   const [copied, setCopied] = useState<string | null>(null);
   const [showInstructions, setShowInstructions] = useState(false);
-  const [selectedBank, setSelectedBank] = useState<'sanima' | 'sbi'>('sanima');
 
   useEffect(() => {
     if (isOpen) {
@@ -30,30 +29,14 @@ export default function DonationModal({ isOpen, onClose, initialAmount }: Donati
     setTimeout(() => setCopied(null), 2000);
   };
 
-  const bankAccounts = {
-    sanima: {
-      id: 'sanima',
-      shortName: 'Sanima Bank',
-      bankName: "Sanima Bank",
-      branch: "Kupondole Lalitpur",
-      accountName: "The Ark Of Hope Pvt. Ltd.",
-      accountNumber: "108010010000602",
-      swift: "SNMANPKA",
-      country: "Nepal"
-    },
-    sbi: {
-      id: 'sbi',
-      shortName: 'Nepal SBI Bank',
-      bankName: "Nepal SBI Bank Ltd",
-      branch: "Patan Branch, Lalitpur, Nepal",
-      accountName: "Shanti Foundation Trust",
-      accountNumber: "20225240200633",
-      swift: "NSBINPKA",
-      country: "Nepal"
-    }
+  const currentBank = {
+    accountName: "ARK OF HOPE PROJECT",
+    accountNumber: "2170377156900001",
+    bankName: "KUMARI BANK",
+    branch: "KUPONDOLE",
+    swift: "KMBLNPKA",
+    country: "Nepal"
   };
-
-  const currentBank = bankAccounts[selectedBank];
 
   const handleSentNotification = () => {
     const subject = encodeURIComponent("Donation Confirmation - Build the Ark");
@@ -77,7 +60,7 @@ export default function DonationModal({ isOpen, onClose, initialAmount }: Donati
           <div className="absolute inset-0 bg-gradient-to-b from-navy/60 to-navy-light"></div>
           <div className="relative z-10 text-center">
             <h3 className="text-2xl font-bold tracking-[2px] heading-font text-white drop-shadow-lg">GIVE YOUR GIFT</h3>
-            <p className="text-gold text-xs uppercase tracking-widest mt-1 font-semibold">Nepal Bank Transfer (Choose Account)</p>
+            <p className="text-gold text-xs uppercase tracking-widest mt-1 font-semibold">Nepal Bank Transfer</p>
           </div>
           <button 
             onClick={onClose}
@@ -116,32 +99,19 @@ export default function DonationModal({ isOpen, onClose, initialAmount }: Donati
                   <div><strong className="text-black block mb-1">STEP 4 — Select Receiving Country</strong>Sender chooses: Receiving Country: Nepal</div>
                   <div><strong className="text-black block mb-1">STEP 5 — Choose Delivery Method</strong>Sender selects: Send to: Bank Account</div>
                   <div className="bg-slate-50 p-5 rounded-lg border border-slate-200 shadow-sm">
-                    <strong className="text-black block mb-2 text-base">STEP 6 — Enter Receiver Details (Choose Either Account)</strong>
+                    <strong className="text-black block mb-2 text-base">STEP 6 — Enter Receiver Details</strong>
                     <span className="mb-3 block text-slate-600 text-xs">Copy these exact details into your transfer provider:</span>
                     
                     <div className="space-y-3">
                       <div className="p-3 bg-white rounded-lg border border-slate-200">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-2 py-0.5 rounded inline-block mb-1.5">Account 1: Sanima Bank</span>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-2 py-0.5 rounded inline-block mb-1.5">Kumari Bank</span>
                         <ul className="space-y-0.5 text-xs">
-                          <li>Receiver Name: <strong className="text-black">The Ark Of Hope Pvt. Ltd.</strong></li>
+                          <li>Receiver Name: <strong className="text-black">ARK OF HOPE PROJECT</strong></li>
                           <li>Purpose: <strong className="text-black">Ark Building</strong></li>
-                          <li>Bank Name: <strong className="text-black">Sanima Bank</strong></li>
-                          <li>Branch: <strong className="text-black">Kupondole Lalitpur</strong></li>
-                          <li>Account Number: <strong className="text-black font-mono">108010010000602</strong></li>
-                          <li>SWIFT Code: <strong className="text-black font-mono">SNMANPKA</strong></li>
-                          <li>Country: <strong className="text-black">Nepal</strong></li>
-                        </ul>
-                      </div>
-
-                      <div className="p-3 bg-white rounded-lg border border-slate-200">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800 bg-slate-200 px-2 py-0.5 rounded inline-block mb-1.5">Account 2: Nepal SBI Bank</span>
-                        <ul className="space-y-0.5 text-xs">
-                          <li>Receiver Name: <strong className="text-black">Shanti Foundation Trust</strong></li>
-                          <li>Purpose: <strong className="text-black">Ark Building</strong></li>
-                          <li>Bank Name: <strong className="text-black">Nepal SBI Bank Ltd</strong></li>
-                          <li>Branch: <strong className="text-black">Patan Branch, Lalitpur, Nepal</strong></li>
-                          <li>Account Number: <strong className="text-black font-mono">20225240200633</strong></li>
-                          <li>SWIFT Code: <strong className="text-black font-mono">NSBINPKA</strong></li>
+                          <li>Bank Name: <strong className="text-black">KUMARI BANK</strong></li>
+                          <li>Branch: <strong className="text-black">KUPONDOLE</strong></li>
+                          <li>Account Number: <strong className="text-black font-mono">2170377156900001</strong></li>
+                          <li>SWIFT Code: <strong className="text-black font-mono">KMBLNPKA</strong></li>
                           <li>Country: <strong className="text-black">Nepal</strong></li>
                         </ul>
                       </div>
@@ -154,46 +124,6 @@ export default function DonationModal({ isOpen, onClose, initialAmount }: Donati
                 </div>
               </div>
             )}
-
-            {/* Bank Account Selector Tabs */}
-            <div className="space-y-2">
-              <label className="text-[10px] text-gold uppercase tracking-widest font-bold block">
-                Select Bank Account:
-              </label>
-              <div className="grid grid-cols-2 gap-2 p-1 bg-navy/90 rounded-xl border border-white/10">
-                <button
-                  type="button"
-                  onClick={() => setSelectedBank('sanima')}
-                  className={`py-2 px-3 rounded-lg text-left transition-all ${
-                    selectedBank === 'sanima'
-                      ? 'bg-gold/20 border border-gold text-white shadow-md'
-                      : 'text-white/60 hover:text-white hover:bg-white/5 border border-transparent'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-xs heading-font tracking-wide">Sanima Bank</span>
-                    <span className="text-[9px] bg-gold/20 text-gold px-1.5 py-0.5 rounded font-mono">SNMANPKA</span>
-                  </div>
-                  <span className="text-[10px] text-white/50 block truncate mt-0.5">The Ark Of Hope Pvt. Ltd.</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedBank('sbi')}
-                  className={`py-2 px-3 rounded-lg text-left transition-all ${
-                    selectedBank === 'sbi'
-                      ? 'bg-gold/20 border border-gold text-white shadow-md'
-                      : 'text-white/60 hover:text-white hover:bg-white/5 border border-transparent'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-xs heading-font tracking-wide">Nepal SBI Bank</span>
-                    <span className="text-[9px] bg-gold/20 text-gold px-1.5 py-0.5 rounded font-mono">NSBINPKA</span>
-                  </div>
-                  <span className="text-[10px] text-white/50 block truncate mt-0.5">Shanti Foundation Trust</span>
-                </button>
-              </div>
-            </div>
 
             {/* Active Bank Account Details Card */}
             <div className="bg-navy p-6 rounded-xl border border-navy-border space-y-4">
@@ -244,7 +174,7 @@ export default function DonationModal({ isOpen, onClose, initialAmount }: Donati
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
                   </div>
                   <p className="text-[11px] text-slate-300 leading-relaxed font-medium">
-                    <strong className="text-gold">Recommendation:</strong> For the lowest fees and fastest clearance from the US/Europe, we recommend using <a href="https://wise.com" target="_blank" className="text-gold underline">Wise.com</a> to send to either account above.
+                    <strong className="text-gold">Recommendation:</strong> For the lowest fees and fastest clearance from the US/Europe, we recommend using <a href="https://wise.com" target="_blank" className="text-gold underline">Wise.com</a> to send to the account above.
                   </p>
                 </div>
 
