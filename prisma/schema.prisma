@@ -16,6 +16,7 @@ model SiteSettings {
   heroSubtitle    String   @default("A story of faith in Nepal")
   heroText        String   @default("Every great journey begins with a single plank. Once gifted for the Ark, see the work, and please be ready—one donation at a time.")
   maintenanceMode Boolean  @default(false)
+  bankDetails     String?
   updatedAt       DateTime @updatedAt
 }
 

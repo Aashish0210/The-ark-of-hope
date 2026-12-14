@@ -7,6 +7,7 @@ import {
     Tooltip, PieChart, Pie, Cell
 } from 'recharts';
 import { signOut, useSession } from "next-auth/react";
+import { DEFAULT_BANK_DETAILS, parseBankDetails, BankDetailsConfig } from '@/lib/bankDetails';
 
 // SVG Icons
 const ArrowUp = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="text-green-500 inline-block mr-1"><path d="m18 15-6-6-6 6" /></svg>;
@@ -15,6 +16,7 @@ const LayoutIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="n
 const SettingsIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></svg>;
 const LogOutIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>;
 const UserIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>;
+const BankIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18" /><path d="M3 10h18" /><path d="M5 6l7-3 7 3" /><path d="M4 10v11" /><path d="M20 10v11" /><path d="M8 14v3" /><path d="M12 14v3" /><path d="M16 14v3" /></svg>;
 const BoatIcon = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 13h20" /><path d="M22 13a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4" /><path d="M12 2v11" /><path d="M12 2 3 13" /></svg>;
 
 
@@ -27,6 +29,8 @@ export default function AdminPage() {
         goal: 7000000,
         maintenanceMode: false
     });
+    const [bankDetails, setBankDetails] = useState<BankDetailsConfig>(DEFAULT_BANK_DETAILS);
+    const [savingBank, setSavingBank] = useState(false);
     const [addAmount, setAddAmount] = useState<string>('');
     const [amountMode, setAmountMode] = useState<'add' | 'direct'>('add');
     const [isDevUnlocked, setIsDevUnlocked] = useState(false);
@@ -65,7 +69,11 @@ export default function AdminPage() {
                     fetch('/api/trend', { cache: 'no-store' })
                 ]);
 
-                if (resSettings.ok) setSettings(await resSettings.json());
+                if (resSettings.ok) {
+                    const settingsData = await resSettings.json();
+                    setSettings(settingsData);
+                    setBankDetails(parseBankDetails(settingsData?.bankDetails));
+                }
                 if (resTrends.ok) setTrends(await resTrends.json());
 
                 const resProfile = await fetch('/api/admin/profile', { cache: 'no-store' });
@@ -101,7 +109,7 @@ export default function AdminPage() {
         };
 
         const observer = new IntersectionObserver(observerCallback, observerOptions);
-        const sections = ['overview', 'settings', 'account'];
+        const sections = ['overview', 'settings', 'bank-details', 'account'];
 
         sections.forEach((id) => {
             const element = document.getElementById(id);
@@ -220,6 +228,32 @@ export default function AdminPage() {
             }
         } catch (error) {
             showToast('Error saving settings.', 'error');
+        }
+    };
+
+    const saveBankDetails = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setSavingBank(true);
+        try {
+            const res = await fetch('/api/settings', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ bankDetails })
+            });
+
+            if (res.ok) {
+                const updated = await res.json();
+                setSettings(updated);
+                setBankDetails(parseBankDetails(updated?.bankDetails));
+                showToast('Bank details updated successfully!');
+            } else {
+                const errorData = await res.json().catch(() => ({}));
+                showToast(errorData.details || errorData.error || 'Failed to save bank details.', 'error');
+            }
+        } catch (error) {
+            showToast('Error saving bank details.', 'error');
+        } finally {
+            setSavingBank(false);
         }
     };
 
@@ -393,6 +427,15 @@ export default function AdminPage() {
                         {activeSection === 'settings' && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gold rounded-r-full shadow-[0_0_15px_rgba(234,179,8,0.5)]" />}
                         <SettingsIcon />
                         <span>Site Settings</span>
+                    </a>
+
+                    <a
+                        href="#bank-details"
+                        className={`group relative flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${activeSection === 'bank-details' ? 'bg-white/5 text-gold font-bold shadow-lg shadow-black/20' : 'text-slate-400 hover:text-white hover:bg-white/5'}`}
+                    >
+                        {activeSection === 'bank-details' && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gold rounded-r-full shadow-[0_0_15px_rgba(234,179,8,0.5)]" />}
+                        <BankIcon />
+                        <span>Bank Details</span>
                     </a>
 
 
@@ -768,6 +811,186 @@ export default function AdminPage() {
                                         className="bg-[#08111b] hover:bg-slate-800 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-md active:scale-95 text-sm"
                                     >
                                         Save Financial Settings
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+
+                    <hr className="border-slate-200" />
+
+                    {/* SECTION 3: BANK ACCOUNT DETAILS */}
+                    <section id="bank-details" className="scroll-mt-20">
+                        <div className="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm">
+                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100">
+                                <div>
+                                    <h2 className="text-xl font-bold text-slate-800">Bank Account Details</h2>
+                                    <p className="text-xs text-slate-500">Manage the bank accounts, IBANs, SWIFT/BIC, and association info shown in the donation modal and footer.</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setBankDetails({
+                                        ...bankDetails,
+                                        accounts: [
+                                            ...bankDetails.accounts,
+                                            {
+                                                currency: 'EUR',
+                                                iban: '',
+                                                swift: bankDetails.swift,
+                                                bankAddress: `${bankDetails.bankName}, ${bankDetails.bankAddress}`
+                                            }
+                                        ]
+                                    })}
+                                    className="px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0"
+                                >
+                                    + Add Currency Account
+                                </button>
+                            </div>
+
+                            <form onSubmit={saveBankDetails} className="space-y-6">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Association / Account Name</label>
+                                        <input
+                                            type="text"
+                                            value={bankDetails.associationName}
+                                            onChange={(e) => setBankDetails({ ...bankDetails, associationName: e.target.value })}
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-gold focus:bg-white"
+                                            required
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Company ID (IČO)</label>
+                                        <input
+                                            type="text"
+                                            value={bankDetails.companyId}
+                                            onChange={(e) => setBankDetails({ ...bankDetails, companyId: e.target.value })}
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-mono text-slate-800 focus:outline-none focus:border-gold focus:bg-white"
+                                            required
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Bank Name</label>
+                                        <input
+                                            type="text"
+                                            value={bankDetails.bankName}
+                                            onChange={(e) => setBankDetails({ ...bankDetails, bankName: e.target.value })}
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-gold focus:bg-white"
+                                            required
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Default SWIFT / BIC</label>
+                                        <input
+                                            type="text"
+                                            value={bankDetails.swift}
+                                            onChange={(e) => setBankDetails({ ...bankDetails, swift: e.target.value })}
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-mono text-slate-800 focus:outline-none focus:border-gold focus:bg-white"
+                                            required
+                                        />
+                                    </div>
+                                    <div className="md:col-span-2">
+                                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Bank Address</label>
+                                        <input
+                                            type="text"
+                                            value={bankDetails.bankAddress}
+                                            onChange={(e) => setBankDetails({ ...bankDetails, bankAddress: e.target.value })}
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-gold focus:bg-white"
+                                            required
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="space-y-4">
+                                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Currency Accounts ({bankDetails.accounts.length})</h3>
+                                    {bankDetails.accounts.map((acc, index) => (
+                                        <div key={index} className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-xs font-bold uppercase tracking-wider text-slate-700">Account #{index + 1} ({acc.currency || 'Currency'})</span>
+                                                {bankDetails.accounts.length > 1 && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setBankDetails({
+                                                            ...bankDetails,
+                                                            accounts: bankDetails.accounts.filter((_, i) => i !== index)
+                                                        })}
+                                                        className="text-xs text-red-600 hover:text-red-700 font-semibold cursor-pointer"
+                                                    >
+                                                        Remove
+                                                    </button>
+                                                )}
+                                            </div>
+                                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                                <div>
+                                                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Currency</label>
+                                                    <input
+                                                        type="text"
+                                                        value={acc.currency}
+                                                        onChange={(e) => {
+                                                            const next = [...bankDetails.accounts];
+                                                            next[index] = { ...next[index], currency: e.target.value.toUpperCase() };
+                                                            setBankDetails({ ...bankDetails, accounts: next });
+                                                        }}
+                                                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:border-gold"
+                                                        placeholder="CZK / EUR / USD"
+                                                        required
+                                                    />
+                                                </div>
+                                                <div className="sm:col-span-2">
+                                                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">IBAN / Account Number</label>
+                                                    <input
+                                                        type="text"
+                                                        value={acc.iban}
+                                                        onChange={(e) => {
+                                                            const next = [...bankDetails.accounts];
+                                                            next[index] = { ...next[index], iban: e.target.value };
+                                                            setBankDetails({ ...bankDetails, accounts: next });
+                                                        }}
+                                                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm font-mono text-slate-800 focus:outline-none focus:border-gold"
+                                                        placeholder="CZ..."
+                                                        required
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">SWIFT / BIC</label>
+                                                    <input
+                                                        type="text"
+                                                        value={acc.swift}
+                                                        onChange={(e) => {
+                                                            const next = [...bankDetails.accounts];
+                                                            next[index] = { ...next[index], swift: e.target.value };
+                                                            setBankDetails({ ...bankDetails, accounts: next });
+                                                        }}
+                                                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm font-mono text-slate-800 focus:outline-none focus:border-gold"
+                                                        required
+                                                    />
+                                                </div>
+                                                <div className="sm:col-span-2">
+                                                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Bank &amp; Branch Address</label>
+                                                    <input
+                                                        type="text"
+                                                        value={acc.bankAddress}
+                                                        onChange={(e) => {
+                                                            const next = [...bankDetails.accounts];
+                                                            next[index] = { ...next[index], bankAddress: e.target.value };
+                                                            setBankDetails({ ...bankDetails, accounts: next });
+                                                        }}
+                                                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-gold"
+                                                        required
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <div className="flex justify-end pt-2">
+                                    <button
+                                        type="submit"
+                                        disabled={savingBank}
+                                        className="bg-[#08111b] hover:bg-slate-800 disabled:opacity-50 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-md active:scale-95 text-sm cursor-pointer"
+                                    >
+                                        {savingBank ? 'Saving...' : 'Save Bank Details'}
                                     </button>
                                 </div>
                             </form>

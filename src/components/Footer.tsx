@@ -1,12 +1,25 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useDonation } from "./DonationProvider";
+import { DEFAULT_BANK_DETAILS, parseBankDetails, BankDetailsConfig } from "@/lib/bankDetails";
 
 export default function Footer() {
   const { openDonation } = useDonation();
+  const [bankDetails, setBankDetails] = useState<BankDetailsConfig>(DEFAULT_BANK_DETAILS);
+
+  useEffect(() => {
+    fetch("/api/settings", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.bankDetails) {
+          setBankDetails(parseBankDetails(data.bankDetails));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -73,10 +86,14 @@ export default function Footer() {
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-[11px] sm:text-xs text-text-muted">
               <span className="inline-flex items-center gap-1.5 bg-black/40 px-3 py-1 rounded-full border border-gold/15">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                Kumari Bank (SWIFT: <strong className="text-gold font-mono">KMBLNPKA</strong>)
+                {bankDetails.bankName} (SWIFT: <strong className="text-gold font-mono">{bankDetails.swift}</strong>)
               </span>
               <span className="inline-flex items-center gap-1.5 bg-black/40 px-3 py-1 rounded-full border border-gold/15">
-                Wise &amp; Remitly Supported
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                {bankDetails.accounts.map((a) => a.currency).join(" / ")} Supported
+              </span>
+              <span className="inline-flex items-center gap-1.5 bg-black/40 px-3 py-1 rounded-full border border-gold/15">
+                IČO: <strong className="text-gold font-mono">{bankDetails.companyId}</strong>
               </span>
             </div>
           </div>

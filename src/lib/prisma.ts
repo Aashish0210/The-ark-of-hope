@@ -62,12 +62,16 @@ function createSqlitePrisma() {
           heroSubtitle TEXT DEFAULT 'A story of faith in Nepal',
           heroText TEXT DEFAULT 'Every great journey begins with a single plank. Once gifted for the Ark, see the work, and please be ready—one donation at a time.',
           maintenanceMode INTEGER DEFAULT 0,
+          bankDetails TEXT,
           updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP
         );
       `);
 
       try {
         await client.execute(`ALTER TABLE SiteSettings ADD COLUMN maintenanceMode INTEGER DEFAULT 0;`);
+      } catch (_) {}
+      try {
+        await client.execute(`ALTER TABLE SiteSettings ADD COLUMN bankDetails TEXT;`);
       } catch (_) {}
 
       await client.execute(`
@@ -357,7 +361,7 @@ function createSqlitePrisma() {
         await ensureTablesAndSeed();
         const id = data.id || 1;
         await client.execute({
-          sql: `INSERT OR REPLACE INTO SiteSettings (id, raised, goal, heroTitle, heroSubtitle, heroText, maintenanceMode, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
+          sql: `INSERT OR REPLACE INTO SiteSettings (id, raised, goal, heroTitle, heroSubtitle, heroText, maintenanceMode, bankDetails, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
           args: [
             id,
             data.raised ?? 0,
@@ -365,7 +369,8 @@ function createSqlitePrisma() {
             data.heroTitle ?? 'Ark of Hope Project',
             data.heroSubtitle ?? 'A story of faith in Nepal',
             data.heroText ?? '',
-            data.maintenanceMode ? 1 : 0
+            data.maintenanceMode ? 1 : 0,
+            data.bankDetails ?? null
           ]
         });
         const res = await client.execute({ sql: `SELECT * FROM SiteSettings WHERE id = ?`, args: [id] });

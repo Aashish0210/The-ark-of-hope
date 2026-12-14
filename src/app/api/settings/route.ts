@@ -46,7 +46,7 @@ export async function PUT(req: Request) {
         }
 
         const body = await req.json();
-        const { raised, addAmount, goal, heroTitle, heroSubtitle, heroText, maintenanceMode } = body;
+        const { raised, addAmount, goal, heroTitle, heroSubtitle, heroText, maintenanceMode, bankDetails } = body;
 
         const existing = await prisma.siteSettings.findFirst({
             orderBy: { id: 'asc' }
@@ -75,6 +75,11 @@ export async function PUT(req: Request) {
         if (heroSubtitle !== undefined) updateData.heroSubtitle = String(heroSubtitle);
         if (heroText !== undefined) updateData.heroText = String(heroText);
         if (maintenanceMode !== undefined) updateData.maintenanceMode = Boolean(maintenanceMode);
+        if (bankDetails !== undefined) {
+            updateData.bankDetails = typeof bankDetails === 'string'
+                ? bankDetails
+                : JSON.stringify(bankDetails);
+        }
 
         let settings;
         if (existing) {
@@ -91,7 +96,8 @@ export async function PUT(req: Request) {
                     heroTitle: updateData.heroTitle ?? 'Ark of Hope Project',
                     heroSubtitle: updateData.heroSubtitle ?? 'A story of faith in Nepal',
                     heroText: updateData.heroText ?? 'Every great journey begins with a single plank. Once gifted for the Ark, see the work, and please be ready—one donation at a time.',
-                    maintenanceMode: updateData.maintenanceMode ?? false
+                    maintenanceMode: updateData.maintenanceMode ?? false,
+                    bankDetails: updateData.bankDetails ?? null
                 }
             });
         }
